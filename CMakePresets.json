@@ -1,0 +1,75 @@
+{
+  "version": 6,
+  "cmakeMinimumRequired": {
+    "major": 3,
+    "minor": 28,
+    "patch": 0
+  },
+  "configurePresets": [
+    {
+      "name": "linux-native",
+      "displayName": "Linux Native (Ninja, C11/C++20, IEEE-754 strict)",
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/build/linux-native",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Debug",
+        "CMAKE_C_FLAGS": "-ffp-contract=off",
+        "CMAKE_CXX_FLAGS": "-ffp-contract=off",
+        "SKYDECK_TARGET_SIM": "ON",
+        "SKYDECK_BUILD_TESTS": "ON"
+      }
+    },
+    {
+      "name": "wasm-emscripten",
+      "displayName": "WebAssembly Emscripten + SIMD128",
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/build/wasm-emscripten",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release",
+        "CMAKE_TOOLCHAIN_FILE": "$env{EMSDK}/upstream/emscripten/cmake/Modules/Platform/Emscripten.cmake",
+        "CMAKE_C_FLAGS": "-ffp-contract=off -msimd128",
+        "CMAKE_CXX_FLAGS": "-ffp-contract=off -msimd128",
+        "SKYDECK_TARGET_SIM": "ON",
+        "SKYDECK_BUILD_TESTS": "OFF"
+      }
+    },
+    {
+      "name": "fuzz-asan",
+      "displayName": "Fuzzing + ASan + UBSan (Clang)",
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/build/fuzz-asan",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Debug",
+        "CMAKE_C_COMPILER": "clang",
+        "CMAKE_CXX_COMPILER": "clang++",
+        "CMAKE_C_FLAGS": "-ffp-contract=off -fsanitize=fuzzer,address,undefined -fno-omit-frame-pointer",
+        "CMAKE_CXX_FLAGS": "-ffp-contract=off -fsanitize=fuzzer,address,undefined -fno-omit-frame-pointer",
+        "SKYDECK_TARGET_SIM": "ON",
+        "SKYDECK_BUILD_TESTS": "ON"
+      }
+    }
+  ],
+  "buildPresets": [
+    {
+      "name": "linux-native",
+      "configurePreset": "linux-native"
+    },
+    {
+      "name": "wasm-emscripten",
+      "configurePreset": "wasm-emscripten"
+    },
+    {
+      "name": "fuzz-asan",
+      "configurePreset": "fuzz-asan"
+    }
+  ],
+  "testPresets": [
+    {
+      "name": "linux-native",
+      "configurePreset": "linux-native",
+      "output": {
+        "outputOnFailure": true
+      }
+    }
+  ]
+}

@@ -1,0 +1,28 @@
+{
+  "id": "industrial-c2",
+  "name": "Industrial C2 Inspection",
+  "category": "C2",
+  "hud_style": "dji_fly",
+  "mass_kg": 3.500,
+  "inertia_diag": [0.085, 0.140, 0.085],
+  "arm_length_m": 0.335,
+  "max_thrust_n": 103.0,
+  "motor_tau_s": 0.095,
+  "drag_quad": 0.45,
+  "wind_area_m2": 0.110,
+  "battery": {
+    "cells": 6,
+    "mah": 5880,
+    "r_int_ohm": 0.018
+  },
+  "gimbal_limits_deg": [-120, 45],
+  "camera": {
+    "fov_deg": 65,
+    "features": ["zoom", "ir"]
+  },
+  "allowed_modes": ["DJI_CINE", "DJI_NORMAL", "DJI_SPORT", "ATTI"],
+  "audio": {
+    "base_freq_hz": 145,
+    "duct_resonance": 0.0
+  }
+}

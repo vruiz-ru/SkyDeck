@@ -36,7 +36,7 @@ BRANCH="$(git rev-parse --abbrev-ref HEAD 2>/dev/null || echo 'no-git')"
 COMMIT_SHA="$(git rev-parse --short HEAD 2>/dev/null || echo 'uncommitted')"
 TIMESTAMP="$(date -u '+%Y-%m-%d %H:%M UTC')"
 
-CHANGED_FILES="$(git status --porcelain 2>/dev/null | awk '{print $2}')"
+CHANGED_FILES="$(git status --porcelain -uall 2>/dev/null | awk '{print $2}')"
 if [[ -z "$CHANGED_FILES" ]]; then
   CHANGED_FILES="$(git diff-tree --no-commit-id --name-only -r HEAD 2>/dev/null || true)"
 fi

@@ -1,0 +1,28 @@
+{
+  "id": "micro-c0",
+  "name": "Micro C0 (< 250g)",
+  "category": "C0",
+  "hud_style": "dji_fly",
+  "mass_kg": 0.249,
+  "inertia_diag": [0.0008, 0.0014, 0.0008],
+  "arm_length_m": 0.11,
+  "max_thrust_n": 5.4,
+  "motor_tau_s": 0.055,
+  "drag_quad": 0.18,
+  "wind_area_m2": 0.025,
+  "battery": {
+    "cells": 2,
+    "mah": 2590,
+    "r_int_ohm": 0.060
+  },
+  "gimbal_limits_deg": [-90, 60],
+  "camera": {
+    "fov_deg": 82,
+    "features": []
+  },
+  "allowed_modes": ["DJI_CINE", "DJI_NORMAL", "DJI_SPORT", "ATTI"],
+  "audio": {
+    "base_freq_hz": 290,
+    "duct_resonance": 0.0
+  }
+}

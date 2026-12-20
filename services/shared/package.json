@@ -1,0 +1,12 @@
+{
+  "name": "@skydeck/shared",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./capabilities": "./src/capabilities.ts"
+  },
+  "scripts": {
+    "test": "node --test tests/capabilities.test.ts"
+  }
+}

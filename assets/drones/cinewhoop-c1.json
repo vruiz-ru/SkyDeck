@@ -1,0 +1,28 @@
+{
+  "id": "cinewhoop-c1",
+  "name": "Cinewhoop C1 (Ducted)",
+  "category": "C1",
+  "hud_style": "fpv_osd",
+  "mass_kg": 0.380,
+  "inertia_diag": [0.0016, 0.0028, 0.0016],
+  "arm_length_m": 0.095,
+  "max_thrust_n": 14.9,
+  "motor_tau_s": 0.032,
+  "drag_quad": 0.34,
+  "wind_area_m2": 0.035,
+  "battery": {
+    "cells": 4,
+    "mah": 2150,
+    "r_int_ohm": 0.035
+  },
+  "gimbal_limits_deg": [-85, 80],
+  "camera": {
+    "fov_deg": 155,
+    "features": []
+  },
+  "allowed_modes": ["DJI_NORMAL", "DJI_SPORT", "FPV_ACRO", "ATTI"],
+  "audio": {
+    "base_freq_hz": 360,
+    "duct_resonance": 0.75
+  }
+}

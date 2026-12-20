@@ -1,0 +1,28 @@
+{
+  "id": "fpv-5inch",
+  "name": "FPV 5-inch Freestyle/Race",
+  "category": "FPV",
+  "hud_style": "fpv_osd",
+  "mass_kg": 0.650,
+  "inertia_diag": [0.0032, 0.0055, 0.0032],
+  "arm_length_m": 0.115,
+  "max_thrust_n": 60.5,
+  "motor_tau_s": 0.018,
+  "drag_quad": 0.22,
+  "wind_area_m2": 0.020,
+  "battery": {
+    "cells": 6,
+    "mah": 1300,
+    "r_int_ohm": 0.022
+  },
+  "gimbal_limits_deg": [15, 45],
+  "camera": {
+    "fov_deg": 120,
+    "features": []
+  },
+  "allowed_modes": ["FPV_ANGLE", "FPV_ACRO"],
+  "audio": {
+    "base_freq_hz": 420,
+    "duct_resonance": 0.10
+  }
+}
