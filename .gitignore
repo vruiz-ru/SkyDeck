@@ -1,0 +1,8 @@
+.tmp/
+blueprint-out/handover.md
+.ecc/memory/*.tmp
+.DS_Store
+.ecc/memory/
+build/
+node_modules/
+.env
