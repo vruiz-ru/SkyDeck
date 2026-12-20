@@ -30,7 +30,8 @@
         "CMAKE_C_FLAGS": "-ffp-contract=off -msimd128",
         "CMAKE_CXX_FLAGS": "-ffp-contract=off -msimd128",
         "SKYDECK_TARGET_SIM": "ON",
-        "SKYDECK_BUILD_TESTS": "OFF"
+        "SKYDECK_BUILD_TESTS": "OFF",
+        "CMAKE_CXX_SCAN_FOR_MODULES": "OFF"
       }
     },
     {
