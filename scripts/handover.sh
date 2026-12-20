@@ -82,3 +82,8 @@ ${SYMBOLS_SUMMARY}
 EOF
 
 cat "$OUT_FILE"
+
+# Registrar telemetría determinista en blueprint-out/metrics.jsonl (0 tokens)
+if [[ -f "scripts/build_handover.py" ]]; then
+  python3 scripts/build_handover.py "${SPEC_FILE:-}" >/dev/null 2>&1 || true
+fi
