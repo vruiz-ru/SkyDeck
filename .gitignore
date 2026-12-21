@@ -6,3 +6,5 @@ blueprint-out/handover.md
 build/
 node_modules/
 .env
+dist/
+*.tsbuildinfo

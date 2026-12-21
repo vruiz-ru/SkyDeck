@@ -83,7 +83,25 @@ EOF
 
 cat "$OUT_FILE"
 
-# Registrar telemetría determinista en blueprint-out/metrics.jsonl (0 tokens)
-if [[ -f "scripts/build_handover.py" ]]; then
-  python3 scripts/build_handover.py "${SPEC_FILE:-}" >/dev/null 2>&1 || true
-fi
+# Registrar telemetría determinista en blueprint-out/metrics.jsonl (0 tokens, sin sobrescribir handover.md)
+python3 - "${SPEC_FILE:-}" "${BRANCH:-master}" "${VERIFY_SUMMARY:-}" "${REVIEW_SUMMARY:-}" "$OUT_FILE" << 'PYEOF'
+import json, sys
+from datetime import datetime, timezone
+from pathlib import Path
+
+spec, branch, verify, review, out_file = sys.argv[1:6]
+words = len(Path(out_file).read_text(encoding="utf-8").split()) if Path(out_file).exists() else 0
+findings = 0 if review.startswith("APPROVE") else 1
+entry = {
+    "timestamp": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+    "spec": spec,
+    "branch": branch,
+    "verify_status": verify,
+    "review_status": review,
+    "handover_words": words,
+    "rewinds": 0,
+    "review_findings": findings,
+}
+with Path("blueprint-out/metrics.jsonl").open("a", encoding="utf-8") as f:
+    f.write(json.dumps(entry) + "\n")
+PYEOF

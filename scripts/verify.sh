@@ -64,7 +64,9 @@ verify_services() {
 
 verify_web() {
   if [[ ! -f "apps/web/package.json" ]]; then return 0; fi
+  run_cmd "web:typecheck" "pnpm --filter @skydeck/web typecheck"
   run_cmd "web:test" "pnpm --filter @skydeck/web test"
+  run_cmd "web:build" "pnpm --filter @skydeck/web build"
   S_WEB="ok"
 }
 
