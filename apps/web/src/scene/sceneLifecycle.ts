@@ -3,6 +3,8 @@ import type { DroneArchetypeId } from '../sim/droneCatalog';
 import type { SimRenderState } from '../sim/wasmBridge';
 import { createSyntheticArena, type ArenaData } from './arenaBuilder';
 import { createDroneMesh, updateDroneVisual, type DroneVisual } from './droneMesh';
+import { EnvironmentManager } from './environmentLoader';
+import { createPbrTextureSet } from './pbrTextures';
 import { applyThermalMode, tickThermalUniforms, type ThermalPalette } from './thermalShader';
 
 export type WeatherPresetId = 'calm' | 'windy' | 'sunset';
@@ -19,25 +21,28 @@ export interface WeatherConfig {
   readonly sunHex: number;
   readonly sunIntensity: number;
   readonly sunPos: readonly [number, number, number];
+  readonly exposure: number;
 }
 
 export const WEATHER_PRESETS: Record<WeatherPresetId, WeatherConfig> = {
   calm: {
     id: 'calm', label: 'Calma', windMs: [0.4, 0, -0.3], turbulence: 0.15,
-    skyHex: 0x0c192c, fogHex: 0x0c192c, fogDensity: 0.0055,
-    sunHex: 0xe0f2fe, sunIntensity: 2.2, sunPos: [24, 38, 18],
+    skyHex: 0x87b7dc, fogHex: 0xb9d5ea, fogDensity: 0.0028,
+    sunHex: 0xfff7e6, sunIntensity: 3.1, sunPos: [36, 44, 24], exposure: 1.06,
   },
   windy: {
     id: 'windy', label: 'Viento', windMs: [6.5, 0.3, -3.2], turbulence: 2.4,
-    skyHex: 0x162230, fogHex: 0x1e2c3c, fogDensity: 0.0085,
-    sunHex: 0xcbd5e1, sunIntensity: 1.7, sunPos: [-22, 26, 20],
+    skyHex: 0x6f8296, fogHex: 0x9aa8b6, fogDensity: 0.0046,
+    sunHex: 0xe2ebf5, sunIntensity: 2.1, sunPos: [-28, 30, 22], exposure: 0.98,
   },
   sunset: {
     id: 'sunset', label: 'Atardecer', windMs: [2.2, 0.1, -1.4], turbulence: 0.65,
-    skyHex: 0x2a1829, fogHex: 0x3b1f2b, fogDensity: 0.007,
-    sunHex: 0xfb923c, sunIntensity: 2.5, sunPos: [-32, 11, -24],
+    skyHex: 0x8b4c3b, fogHex: 0xc97b54, fogDensity: 0.0038,
+    sunHex: 0xff9b54, sunIntensity: 3.3, sunPos: [-48, 12, -28], exposure: 1.12,
   },
 };
+
+const TEX_KEYS = ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'emissiveMap', 'alphaMap', 'aoMap'] as const;
 
 export function disposeSceneResources(root: THREE.Object3D): {
   geometries: number; materials: number; textures: number;
@@ -52,8 +57,9 @@ export function disposeSceneResources(root: THREE.Object3D): {
     if (m instanceof THREE.Material) {
       materials.add(m);
       const rec = m as unknown as Record<string, unknown>;
-      for (const k of ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'emissiveMap']) {
-        if (rec[k] instanceof THREE.Texture) textures.add(rec[k] as THREE.Texture);
+      for (let i = 0; i < TEX_KEYS.length; i += 1) {
+        const tex = rec[TEX_KEYS[i]];
+        if (tex instanceof THREE.Texture) textures.add(tex);
       }
     }
   };
@@ -65,6 +71,10 @@ export function disposeSceneResources(root: THREE.Object3D): {
     }
     collectMat(obj.userData.origMaterial);
     collectMat(obj.userData.thermalMaterial);
+    const bvh = obj.userData.bvhCollider as { dispose?: () => void } | undefined;
+    if (bvh && typeof bvh.dispose === 'function') bvh.dispose();
+    const pbrSet = obj.userData.pbrSet as { dispose?: () => void } | undefined;
+    if (pbrSet && typeof pbrSet.dispose === 'function') { pbrSet.dispose(); delete obj.userData.pbrSet; }
   });
 
   geometries.forEach((g) => g.dispose());
@@ -79,10 +89,13 @@ export class SceneLifecycle {
   readonly scene: THREE.Scene;
   readonly camera: THREE.PerspectiveCamera;
   readonly arena: ArenaData;
+  private readonly env: EnvironmentManager;
   private drone: DroneVisual;
-  private readonly bgColor = new THREE.Color(0x0c192c);
+  private readonly bgColor = new THREE.Color(0x87b7dc);
   private readonly sunLight: THREE.DirectionalLight;
+  private readonly hemiLight: THREE.HemisphereLight;
   private readonly fog: THREE.FogExp2;
+  private baseFovDeg = 65;
   private thermalPalette: ThermalPalette = 'off';
   private readonly thermalMats: THREE.ShaderMaterial[] = [];
   private contextLost = false;
@@ -104,28 +117,43 @@ export class SceneLifecycle {
   ) {
     this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 1.24;
+    this.renderer.toneMappingExposure = 1.06;
+    this.renderer.shadowMap.enabled = true;
+    this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     this.renderer.setSize(Math.max(1, container.clientWidth), Math.max(1, container.clientHeight));
     container.appendChild(this.renderer.domElement);
 
     this.scene = new THREE.Scene();
     this.scene.background = this.bgColor;
-    this.fog = new THREE.FogExp2(0x0c192c, 0.0055);
+    this.fog = new THREE.FogExp2(0xb9d5ea, 0.0028);
     this.scene.fog = this.fog;
 
-    this.camera = new THREE.PerspectiveCamera(65, Math.max(1, container.clientWidth) / Math.max(1, container.clientHeight), 0.05, 450);
-    this.sunLight = new THREE.DirectionalLight(0xe0f2fe, 2.4);
-    this.scene.add(new THREE.HemisphereLight(0xbae6fd, 0x334155, 1.4), this.sunLight);
+    this.camera = new THREE.PerspectiveCamera(65, Math.max(1, container.clientWidth) / Math.max(1, container.clientHeight), 0.05, 500);
+    this.hemiLight = new THREE.HemisphereLight(0xdbeafe, 0x3b4238, 0.55);
+    this.sunLight = new THREE.DirectionalLight(0xfff7e6, 3.1);
+    this.sunLight.castShadow = true;
+    this.sunLight.shadow.mapSize.set(2048, 2048);
+    this.sunLight.shadow.camera.near = 2;
+    this.sunLight.shadow.camera.far = 160;
+    this.sunLight.shadow.camera.left = -46;
+    this.sunLight.shadow.camera.right = 46;
+    this.sunLight.shadow.camera.top = 46;
+    this.sunLight.shadow.camera.bottom = -46;
+    this.sunLight.shadow.bias = -0.0004;
+    this.sunLight.shadow.normalBias = 0.035;
+    this.scene.add(this.hemiLight, this.sunLight);
 
-    this.arena = createSyntheticArena();
+    this.env = new EnvironmentManager(this.scene, this.renderer);
+    const maxAniso = this.renderer.capabilities.getMaxAnisotropy();
+    this.arena = createSyntheticArena(createPbrTextureSet(maxAniso));
     this.scene.add(this.arena.group);
     this.drone = createDroneMesh(initialDrone);
     this.scene.add(this.drone.group);
     this.setWeather(initialWeather);
 
     this.onContextLost = (ev: Event) => { ev.preventDefault(); this.contextLost = true; onContextStatus?.(true); };
-    this.onContextRestored = () => { this.contextLost = false; onContextStatus?.(false); };
+    this.onContextRestored = () => { this.contextLost = false; this.env.handleContextRestored(); onContextStatus?.(false); };
     this.renderer.domElement.addEventListener('webglcontextlost', this.onContextLost, false);
     this.renderer.domElement.addEventListener('webglcontextrestored', this.onContextRestored, false);
   }
@@ -138,6 +166,8 @@ export class SceneLifecycle {
     this.sunLight.color.setHex(w.sunHex);
     this.sunLight.intensity = w.sunIntensity;
     this.sunLight.position.set(w.sunPos[0], w.sunPos[1], w.sunPos[2]);
+    this.renderer.toneMappingExposure = w.exposure;
+    this.env.applyWeather(presetId);
     return w;
   }
 
@@ -156,8 +186,11 @@ export class SceneLifecycle {
   }
 
   setCameraFov(fovDeg: number): void {
-    const clamped = Math.max(50, Math.min(115, fovDeg));
-    if (Math.abs(this.camera.fov - clamped) > 0.25) { this.camera.fov = clamped; this.camera.updateProjectionMatrix(); }
+    this.baseFovDeg = Math.max(50, Math.min(115, fovDeg));
+    if (Math.abs(this.camera.fov - this.baseFovDeg) > 0.25) {
+      this.camera.fov = this.baseFovDeg;
+      this.camera.updateProjectionMatrix();
+    }
   }
 
   resize(width: number, height: number): void {
@@ -172,16 +205,29 @@ export class SceneLifecycle {
     if (this.thermalPalette !== 'off') tickThermalUniforms(this.thermalMats, elapsedSec);
 
     if (mode === 'hangar') {
-      this.drone.group.position.set(0, 1.55 + Math.sin(elapsedSec * 2.0) * 0.08, 0);
-      this.drone.group.rotation.set(0.05, elapsedSec * 0.45, Math.sin(elapsedSec * 1.3) * 0.04);
+      this.drone.group.position.set(0, 1.18 + Math.sin(elapsedSec * 2.0) * 0.06, 0);
+      this.drone.group.rotation.set(0.05, elapsedSec * 0.42, Math.sin(elapsedSec * 1.3) * 0.035);
       for (let i = 0; i < this.drone.propellers.length; i += 1) {
-        this.drone.propellers[i].rotation.y += (i % 2 === 0 ? 1 : -1) * dtSec * 24;
+        const dir = i % 2 === 0 ? 1 : -1;
+        this.drone.propellers[i].visible = true;
+        this.drone.propellers[i].rotation.y += dir * dtSec * 26;
+        const disc = this.drone.propDiscs[i];
+        if (disc) {
+          disc.rotation.z += dir * dtSec * 16;
+          (disc.material as THREE.MeshStandardMaterial).opacity = 0.28;
+        }
       }
-      this.camera.position.set(Math.sin(elapsedSec * 0.22) * 1.45, 1.85, Math.cos(elapsedSec * 0.22) * 1.45);
-      this.tmpLook.set(0, 1.32, 0);
+      this.camera.position.set(Math.sin(elapsedSec * 0.22) * 1.48, 1.54, Math.cos(elapsedSec * 0.22) * 1.48);
+      this.tmpLook.set(0, 1.04, 0);
       this.camera.lookAt(this.tmpLook);
     } else {
       updateDroneVisual(this.drone, state, dtSec);
+      const speed = Math.hypot(state.vel[0], state.vel[1], state.vel[2]);
+      const targetFov = Math.min(118, this.baseFovDeg + Math.min(14, speed * 0.72));
+      if (Math.abs(this.camera.fov - targetFov) > 0.15) {
+        this.camera.fov += (targetFov - this.camera.fov) * Math.min(1, dtSec * 6);
+        this.camera.updateProjectionMatrix();
+      }
       this.tmpPos.set(state.pos[0], state.pos[1], state.pos[2]);
       this.tmpQuat.set(state.quat[0], state.quat[1], state.quat[2], state.quat[3]);
       if (mode === 'fpv') {
@@ -204,6 +250,7 @@ export class SceneLifecycle {
     this.thermalMats.length = 0;
     this.renderer.domElement.removeEventListener('webglcontextlost', this.onContextLost);
     this.renderer.domElement.removeEventListener('webglcontextrestored', this.onContextRestored);
+    this.env.dispose();
     disposeSceneResources(this.scene);
     this.renderer.dispose();
     this.renderer.domElement.remove();
