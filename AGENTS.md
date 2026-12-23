@@ -11,6 +11,7 @@
 - **Prohibición de lectura interna:** NO leas `scripts/*` salvo que la spec activa pida modificarlos.
 - **Lectura mínima:** Lee como máximo 2–3 archivos exactos de la spec; prohibido explorar carpetas fuera de scope.
 - **Comandos de ahorro:** Usa `!` para inspecciones locales (`!git status`), `/btw` para dudas laterales y `/clear` obligatorio al cerrar cada lote.
+- **Equivalencia OpenCode:** En sesiones OpenCode usar `/new` (equivale a `/clear`) y `/undo` (equivale a `/rewind`).
 - **Salidas legibles:** Color ANSI solo en TTY; texto plano puro en archivos y relevos. Nunca usar `set -e` en bloques interactivos.
 
 ## 3. Controles Anti-Quema y Protocolo Kaizen
