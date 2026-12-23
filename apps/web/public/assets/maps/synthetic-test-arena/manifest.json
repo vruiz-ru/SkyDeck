@@ -1,0 +1,34 @@
+{
+  "id": "synthetic-test-arena",
+  "version": 1,
+  "visual_glb": null,
+  "collision_glb": null,
+  "hdri_presets": {
+    "calm": "calm",
+    "windy": "windy",
+    "sunset": "sunset"
+  },
+  "spawn": {
+    "pos": [0, 0.4, 0],
+    "yaw_deg": 0
+  },
+  "default_geofence": {
+    "radius_m": 120,
+    "max_alt_m": 60
+  },
+  "fpv_gates": [
+    { "id": 1, "x": 0, "y": 2.6, "z": -14, "radius": 2.2, "yaw": 0 },
+    { "id": 2, "x": 10, "y": 3.4, "z": -28, "radius": 2.2, "yaw": -0.35 },
+    { "id": 3, "x": 22, "y": 4.0, "z": -42, "radius": 2.3, "yaw": -0.8 },
+    { "id": 4, "x": 14, "y": 3.0, "z": -58, "radius": 2.2, "yaw": -2.2 },
+    { "id": 5, "x": -6, "y": 4.2, "z": -60, "radius": 2.3, "yaw": -3.14 },
+    { "id": 6, "x": -22, "y": 3.2, "z": -46, "radius": 2.2, "yaw": 2.3 },
+    { "id": 7, "x": -20, "y": 2.8, "z": -26, "radius": 2.2, "yaw": 1.4 },
+    { "id": 8, "x": -10, "y": 2.6, "z": -12, "radius": 2.2, "yaw": 0.7 }
+  ],
+  "inspection_targets": [
+    { "id": "tx-north", "label": "Subestación Norte", "x": 16, "y": 1.5, "z": -18, "tempC": 78 },
+    { "id": "cooling-stack", "label": "Torre Térmica", "x": -18, "y": 2.2, "z": -34, "tempC": 92 },
+    { "id": "solar-inv", "label": "Inversor Solar", "x": 4, "y": 1.2, "z": -44, "tempC": 69 }
+  ]
+}
