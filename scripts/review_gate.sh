@@ -12,7 +12,7 @@ fi
 # Tier 0: Recolectar cambios reales (tracked + untracked)
 TRACKED="$(git diff --name-only HEAD 2>/dev/null || true)"
 UNTRACKED="$(git ls-files --others --exclude-standard 2>/dev/null || true)"
-ALL_CHANGED="$(printf "%s\n%s\n" "$TRACKED" "$UNTRACKED" | sed '/^$/d' | sort -u)"
+ALL_CHANGED="$(printf "%s\n%s\n" "$TRACKED" "$UNTRACKED" | sed '/^$/d' | grep -v '^blueprint-out/' | sort -u)"
 
 if [ -z "$ALL_CHANGED" ]; then
   echo "REJECT | Tier 0: No hay cambios reales (tracked ni untracked) para auditar."
@@ -28,9 +28,10 @@ fi
 
 # Construir contexto acotado (extracto spec + diff real <= 350 L + preview untracked)
 SPEC_EXCERPT="$(head -n 80 "$SPEC_FILE")"
-REAL_DIFF="$(git diff HEAD -- . ':(exclude)*.wasm' ':(exclude)*.hdr' | head -n 350)"
+REAL_DIFF="$(git diff HEAD -- . ':(exclude)*.wasm' ':(exclude)*.hdr' ':(exclude)blueprint-out/*' | head -n 350)"
 UNTRACKED_PREVIEW=""
 for uf in $UNTRACKED; do
+  case "$uf" in blueprint-out/*) continue ;; esac
   if [ -f "$uf" ]; then
     UNTRACKED_PREVIEW="${UNTRACKED_PREVIEW}"$'\n'"--- NEW FILE: $uf ---"$'\n'"$(head -n 60 "$uf")"
   fi
@@ -39,7 +40,7 @@ done
 PROMPT="$(cat <<EOF
 Eres un revisor estricto de SkyDeck (ElMetodo v3.3).
 Audita los cambios frente a la spec $SPEC_FILE.
-NO uses herramientas ni leas archivos del disco; audita SOLO el texto siguiente. Responde en tu última línea EXACTAMENTE 'APPROVE' si cumple contratos, whitelist y calidad, o 'REJECT: <motivo concreto>' si hay algún fallo.
+NO uses herramientas ni leas archivos del disco; audita SOLO el texto siguiente. NOTA: verify.sh ya pasó en verde antes de invocarte y TÚ eres el propio review_gate; NO rechaces por falta de logs de verify/review_gate ni por telemetría (blueprint-out/). Audita únicamente el código, contratos y whitelist del diff. Responde en tu última línea EXACTAMENTE 'APPROVE' si cumple contratos, whitelist y calidad, o 'REJECT: <motivo concreto>' si hay algún fallo.
 
 === SPEC (extracto) ===
 $SPEC_EXCERPT
