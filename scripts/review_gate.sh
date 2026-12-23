@@ -64,7 +64,7 @@ if [ "$TIER" = "2" ]; then
     echo "BLOCKED_QUOTA | Tier 2 Crítico detenido: agy sin cuota o error ($RC). No se degrada a modelo gratuito."
     exit 2
   fi
-  FIRST_LINE="$(echo "$OUT" | sed '/^[[:space:]]*$/d' | head -n 1 | tr -d '\r')"
+  FIRST_LINE="$(echo "$OUT" | sed -E 's/\x1b\[[0-9;]*[a-zA-Z]//g' | grep -vE '^[[:space:]]*(>|$)' | head -n 1 | tr -d '\r')"
   if echo "$FIRST_LINE" | grep -qE '^APPROVE$'; then
     echo "APPROVE | Spec: $SPEC_FILE | Tier: 2 (agy-low)"
     exit 0
@@ -92,7 +92,7 @@ if [ $RC -ne 0 ]; then
   exit 1
 fi
 
-FIRST_LINE="$(echo "$OUT" | sed '/^[[:space:]]*$/d' | head -n 1 | tr -d '\r')"
+FIRST_LINE="$(echo "$OUT" | sed -E 's/\x1b\[[0-9;]*[a-zA-Z]//g' | grep -vE '^[[:space:]]*(>|$)' | head -n 1 | tr -d '\r')"
 if echo "$FIRST_LINE" | grep -qE '^APPROVE$'; then
   echo "APPROVE | Spec: $SPEC_FILE | Tier: 1 (opencode/deepseek-v4.1-flash-free)"
   exit 0
