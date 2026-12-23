@@ -39,7 +39,7 @@ done
 PROMPT="$(cat <<EOF
 Eres un revisor estricto de SkyDeck (ElMetodo v3.3).
 Audita los cambios frente a la spec $SPEC_FILE.
-Responde en la PRIMERA línea EXACTAMENTE 'APPROVE' si cumple contratos, whitelist y calidad, o 'REJECT: <motivo concreto>' si hay algún fallo.
+NO uses herramientas ni leas archivos del disco; audita SOLO el texto siguiente. Responde en tu última línea EXACTAMENTE 'APPROVE' si cumple contratos, whitelist y calidad, o 'REJECT: <motivo concreto>' si hay algún fallo.
 
 === SPEC (extracto) ===
 $SPEC_EXCERPT
@@ -64,7 +64,7 @@ if [ "$TIER" = "2" ]; then
     echo "BLOCKED_QUOTA | Tier 2 Crítico detenido: agy sin cuota o error ($RC). No se degrada a modelo gratuito."
     exit 2
   fi
-  FIRST_LINE="$(echo "$OUT" | sed -E 's/\x1b\[[0-9;]*[a-zA-Z]//g' | grep -vE '^[[:space:]]*(>|$)' | head -n 1 | tr -d '\r')"
+  FIRST_LINE="$(echo "$OUT" | sed -E 's/\x1b\[[0-9;]*[a-zA-Z]//g' | grep -vE '^[[:space:]]*(>|→|$)' | tail -n 1 | tr -d '\r')"
   if echo "$FIRST_LINE" | grep -qE '^APPROVE$'; then
     echo "APPROVE | Spec: $SPEC_FILE | Tier: 2 (agy-low)"
     exit 0
@@ -85,14 +85,14 @@ if ! command -v opencode >/dev/null 2>&1; then
   exit 1
 fi
 
-OUT="$(opencode run -m opencode/deepseek-v4.1-flash-free "$PROMPT" 2>&1)"
+OUT="$(timeout 45s opencode run -m opencode/deepseek-v4.1-flash-free "$PROMPT" 2>&1)"
 RC=$?
 if [ $RC -ne 0 ]; then
   echo "REJECT | Tier 1 fallo al invocar opencode (exit $RC): $(echo "$OUT" | tail -n 2 | tr '\n' ' ')"
   exit 1
 fi
 
-FIRST_LINE="$(echo "$OUT" | sed -E 's/\x1b\[[0-9;]*[a-zA-Z]//g' | grep -vE '^[[:space:]]*(>|$)' | head -n 1 | tr -d '\r')"
+FIRST_LINE="$(echo "$OUT" | sed -E 's/\x1b\[[0-9;]*[a-zA-Z]//g' | grep -vE '^[[:space:]]*(>|→|$)' | tail -n 1 | tr -d '\r')"
 if echo "$FIRST_LINE" | grep -qE '^APPROVE$'; then
   echo "APPROVE | Spec: $SPEC_FILE | Tier: 1 (opencode/deepseek-v4.1-flash-free)"
   exit 0
